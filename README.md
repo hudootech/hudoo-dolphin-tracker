@@ -29,7 +29,7 @@ Requires WordPress 6.5 and PHP 8.1 or later.
 2. In your WordPress admin, go to Plugins > Add New Plugin > Upload Plugin and choose the file.
 3. Activate the plugin.
 
-No account, key or configuration is needed. The plugin has also been submitted to the WordPress.org plugin directory and is waiting for review.
+No account, key or configuration is needed. It is also available in the WordPress.org plugin directory: https://wordpress.org/plugins/hudoo-dolphin-tracker/
 
 ## Privacy
 

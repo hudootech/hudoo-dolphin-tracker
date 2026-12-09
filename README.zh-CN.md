@@ -29,7 +29,7 @@
 2. 在网站后台打开「插件」→「安装新插件」→「上传插件」，选这个文件。
 3. 启用插件。
 
-不用注册账号，也不用配置。插件也已提交 WordPress.org 插件目录，正在等审核。
+不用注册账号，也不用配置。也可以在 WordPress.org 插件目录安装：https://wordpress.org/plugins/hudoo-dolphin-tracker/
 
 ## 隐私
 
