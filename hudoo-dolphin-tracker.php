@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Hudoo Dolphin Tracker
  * Description: See which channel, ad or page each form inquiry came from. Self-hosted: all data stays in your own WordPress database.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Author: Hudoo-Tech
@@ -27,7 +27,7 @@ if ( defined( 'HUDAN_VERSION' ) || in_array( 'hudan-tracking/hudan-tracking.php'
 	return;
 }
 
-const HUDAN_VERSION        = '1.0.0';
+const HUDAN_VERSION        = '1.0.1';
 const HUDAN_SCHEMA_VERSION = 1; // 数据协议的版本
 const HUDAN_SPEC_VERSION   = 5; // 事件标准的版本
 const HUDAN_DB_VERSION     = 'pub2'; // 2：加站内统计的三张表（事件、访问、设置）。已经装着的站替换文件后会自动补建
@@ -78,7 +78,10 @@ add_action( 'init', 'hudan_wp_roles_maybe' );
 register_uninstall_hook( __FILE__, 'hudan_wp_roles_remove' );
 add_action( 'rest_api_init', 'hudan_register_admin_rest' );
 add_action( 'admin_menu', 'hudan_admin_menu' );
+add_action( 'admin_enqueue_scripts', 'hudan_admin_enqueue' );
 add_action( 'admin_init', 'hudan_admin_maybe_go_health' );
+add_action( 'admin_notices', 'hudan_install_notice' ); // 表没建成时的提示和"重试"按钮（includes/wp_admin.php）
+add_action( 'admin_post_hudan_retry_install', 'hudan_retry_install' );
 add_action( 'wp_ajax_hudan_panel', 'hudan_admin_panel' );
 add_action( 'template_redirect', 'hudan_share_page', 0 ); // 分享页（includes/wp_admin.php）
 add_action( 'wp_enqueue_scripts', 'hudan_enqueue' );

@@ -2,9 +2,9 @@
 Contributors: hudootech
 Tags: analytics, lead tracking, utm, statistics, b2b
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,9 +74,14 @@ Deleting the plugin removes the view-only role and any recorded IP addresses. Th
 
 = Where is the source code? =
 
-The plugin files are the source. The admin page is a single HTML file with readable scripts, in Chinese (`assets/backend.html`) and English (`assets/backend-en.html`). The bundled fonts are under the SIL Open Font License, see `assets/fonts-OFL.txt`.
+The plugin files are the source. The admin page is plain, readable CSS and JavaScript: `assets/backend.css` and `assets/backend.js` (Chinese), `assets/backend-en.css` and `assets/backend-en.js` (English). The bundled fonts are under the SIL Open Font License, see `assets/fonts-OFL.txt`.
 
 == Changelog ==
+
+= 1.0.1 =
+* If the database tables cannot be created, the admin now shows the database's message and a "Try again" button.
+* The admin page loads its styles and scripts as cacheable files, only on the plugin's own pages.
+* All database queries go through `$wpdb->prepare()`.
 
 = 1.0.0 =
 * First public release.

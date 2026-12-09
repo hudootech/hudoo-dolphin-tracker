@@ -136,7 +136,8 @@ function hudan_options_client( array $o ): array {
 	}
 	$words = array();
 	foreach ( preg_split( '/[,，]/u', (string) $o['cta_words'] ) ?: array() as $w ) {
-		$w = mb_strtolower( trim( (string) preg_replace( '/\s+/u', ' ', $w ) ) );
+		$w = trim( (string) preg_replace( '/\s+/u', ' ', $w ) );
+		$w = function_exists( 'mb_strtolower' ) ? mb_strtolower( $w ) : strtolower( $w ); // 没装 mbstring 的服务器：英文照样转小写
 		if ( '' !== $w && ! in_array( $w, $words, true ) ) {
 			$words[] = $w;
 		}

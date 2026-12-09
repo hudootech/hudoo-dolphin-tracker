@@ -15,6 +15,13 @@ return array(
 	'体检与设置'       => 'Health & settings',
 	'请先登录网站后台' => 'Please log in to the site admin first',
 	'页面暂时打不开'   => 'This page cannot be opened right now',
+	// 表没建成时的提示（wp_admin.php 的 hudan_install_notice）
+	'海豚探针的数据表已经建好，开始记录。' => 'Dolphin Tracker has created its database tables and is now recording.',
+	'海豚探针没能建好数据表，现在不记录访问和询盘。' => 'Dolphin Tracker could not create its database tables, so it is not recording visits or inquiries.',
+	'数据库的回复：' => 'The database said:',
+	'常见原因是网站的数据库账号没有建表的权限。请网站管理员或主机商处理后，点下面的按钮再试一次。' => 'This usually means the database user of this site is not allowed to create tables. Ask your site administrator or hosting provider to fix this, then click the button below to try again.',
+	'重试' => 'Try again',
+	'没有权限' => 'You are not allowed to do this.',
 	'用户 #'           => 'User #',
 	'管理员'           => 'Administrator',
 	// 体检

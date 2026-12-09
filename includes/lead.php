@@ -24,24 +24,25 @@ function hudan_record_lead( array $a ): array {
 		array(
 			// 站内统计那一份不在事务里写：事务期间先攒着，提交成功以后再写，退回就丢掉（wp_stats.php）
 			'begin'      => function () use ( $wpdb ) {
-				$wpdb->query( 'START TRANSACTION' );
+				$wpdb->query( 'START TRANSACTION' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 事务，只能直接发
 				hudan_wp_stats_hold();
 			},
 			'commit'     => function () use ( $wpdb ) {
-				$ok = $wpdb->query( 'COMMIT' );
+				$ok = $wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 事务，只能直接发
 				hudan_wp_stats_release( false !== $ok );
 			},
 			'rollback'   => function () use ( $wpdb ) {
-				$wpdb->query( 'ROLLBACK' );
+				$wpdb->query( 'ROLLBACK' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 事务，只能直接发
 				hudan_wp_stats_release( false );
 			},
 			'find'       => function ( $project_id, $form_id, $source_submission_id ) use ( $wpdb, $t ) {
-				return $wpdb->get_row( $wpdb->prepare( "SELECT lead_id, event_id, event_payload FROM {$t} WHERE project_id=%s AND form_id=%s AND source_submission_id=%s FOR UPDATE", $project_id, $form_id, $source_submission_id ), ARRAY_A ); // phpcs:ignore
+				return $wpdb->get_row( $wpdb->prepare( 'SELECT lead_id, event_id, event_payload FROM %i WHERE project_id=%s AND form_id=%s AND source_submission_id=%s FOR UPDATE', $t, $project_id, $form_id, $source_submission_id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 插件自己的表，事务里加锁读，不能走缓存
 			},
 			'insert'     => function ( array $r ) use ( $wpdb, $t ) {
-				$n = $wpdb->query(
+				$n = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 插件自己的表
 					$wpdb->prepare(
-						"INSERT IGNORE INTO {$t} (project_id, form_id, source_submission_id, lead_id, event_id, event_payload, submitted_at, created_at) VALUES (%s,%s,%s,%s,%s,%s,%d,%d)", // phpcs:ignore
+						'INSERT IGNORE INTO %i (project_id, form_id, source_submission_id, lead_id, event_id, event_payload, submitted_at, created_at) VALUES (%s,%s,%s,%s,%s,%s,%d,%d)',
+						$t,
 						$r['project_id'],
 						$r['form_id'],
 						$r['source_submission_id'],

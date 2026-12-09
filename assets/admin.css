@@ -1,0 +1,7 @@
+/* 海豚探针的两个菜单页：框架占满工作区，不要页脚。只在这两页加载，选择器也只认这两页 body 上的 hudan-admin-page（见 includes/wp_admin.php 的 hudan_admin_enqueue） */
+.hudan-admin-page #wpbody-content { padding-bottom: 0; }
+.hudan-admin-page #wpfooter { display: none; }
+.hudan-admin-page .hudan-frame { display: block; width: calc(100% + 20px); margin-left: -20px; height: calc(100vh - 32px); border: 0; }
+@media screen and (max-width: 782px) {
+	.hudan-admin-page .hudan-frame { width: calc(100% + 10px); margin-left: -10px; height: calc(100vh - 46px); }
+}

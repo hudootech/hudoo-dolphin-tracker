@@ -38,13 +38,19 @@ function hudan_view_can(): bool {
  */
 function hudan_wp_english(): bool {
 	static $has = null;
-	$has = $has ?? ( is_file( dirname( __DIR__ ) . '/assets/backend-en.html' ) && is_file( __DIR__ . '/i18n-en.php' ) );
+	$has = $has ?? ( hudan_wp_has_english() && is_file( __DIR__ . '/i18n-en.php' ) );
 	return $has && 0 !== strpos( strtolower( get_user_locale() ), 'zh' );
 }
 
 /** 前台的弹窗显示英文吗：看页面的语言，不看是谁在看。 */
 function hudan_wp_english_site(): bool {
-	return is_file( dirname( __DIR__ ) . '/assets/backend-en.html' ) && 0 !== strpos( strtolower( get_locale() ), 'zh' );
+	return hudan_wp_has_english() && 0 !== strpos( strtolower( get_locale() ), 'zh' );
+}
+
+/** 包里带着英文页面吗（只有公开版带；打包后是拆开的 backend-en-body.html 等三个文件，源码里是 backend-en.html）。 */
+function hudan_wp_has_english(): bool {
+	$a = dirname( __DIR__ ) . '/assets/';
+	return is_file( $a . 'backend-en-body.html' ) || is_file( $a . 'backend-en.html' );
 }
 
 const HUDAN_ROLES_V = '2'; // 角色的版本：改了角色的权限或名字就加 1，各站下一次请求时自己补。2：角色改叫"海豚探针查看"
@@ -86,7 +92,7 @@ function hudan_wp_roles_remove(): void {
 	delete_option( 'hudan_roles_v' );
 	// 插件删掉以后没有人再删到期的 IP：这张表一起删。别的表照旧留着
 	global $wpdb;
-	$wpdb->query( 'DROP TABLE IF EXISTS `' . hudan_table( 'hd_visitor_ip' ) . '`' ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- 固定语句
+	$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', hudan_table( 'hd_visitor_ip' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 删除插件时删掉自己的表
 }
 
 /** 记一行错误日志（只有代号和错误号，没有语句原文和请求内容，见 stats_api.php 的 hudan_stats_error_line）。 */
@@ -99,9 +105,26 @@ function hudan_wp_log( string $line ): void {
 function hudan_admin_menu(): void {
 	// "概览"的门槛：有 hudan_view 的看得到；管理员即使角色还没补上 hudan_view 也看得到
 	$view = hudan_admin_can() ? 'manage_options' : 'hudan_view';
-	add_menu_page( hudan_t( '海豚探针' ), hudan_t( '海豚探针' ), $view, 'hudan-stats', 'hudan_admin_page', 'dashicons-chart-area', 81 );
-	add_submenu_page( 'hudan-stats', hudan_t( '概览' ), hudan_t( '概览' ), $view, 'hudan-stats', 'hudan_admin_page' );
-	add_submenu_page( 'hudan-stats', hudan_t( '体检与设置' ), hudan_t( '体检与设置' ), 'manage_options', 'hudan-manage', 'hudan_admin_page' );
+	$GLOBALS['hudan_admin_hooks'] = array_filter(
+		array(
+			add_menu_page( hudan_t( '海豚探针' ), hudan_t( '海豚探针' ), $view, 'hudan-stats', 'hudan_admin_page', 'dashicons-chart-area', 81 ),
+			add_submenu_page( 'hudan-stats', hudan_t( '概览' ), hudan_t( '概览' ), $view, 'hudan-stats', 'hudan_admin_page' ),
+			add_submenu_page( 'hudan-stats', hudan_t( '体检与设置' ), hudan_t( '体检与设置' ), 'manage_options', 'hudan-manage', 'hudan_admin_page' ),
+		)
+	);
+}
+
+/** 菜单页的样式（assets/admin.css）：只在插件自己的两个菜单页加载，别的后台页面不受影响。 */
+function hudan_admin_enqueue( $hook ): void {
+	if ( in_array( $hook, (array) ( $GLOBALS['hudan_admin_hooks'] ?? array() ), true ) ) {
+		wp_enqueue_style( 'hudan-admin', plugins_url( 'assets/admin.css', __DIR__ ), array(), HUDAN_VERSION );
+		add_filter(
+			'admin_body_class',
+			function ( $c ) {
+				return $c . ' hudan-admin-page';
+			}
+		);
+	}
 }
 
 /** 菜单页：一个占满工作区的 iframe。页面本身不引用任何外面的资源。 */
@@ -109,13 +132,11 @@ function hudan_admin_page(): void {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 只用来决定先显示哪一栏
 	$view = isset( $_GET['page'] ) && 'hudan-manage' === $_GET['page'] ? 'manage' : 'overview';
 	$src  = add_query_arg( array( 'action' => 'hudan_panel', 'view' => $view ), admin_url( 'admin-ajax.php' ) );
-	echo '<style>#wpbody-content{padding-bottom:0}#wpfooter{display:none}.hudan-frame{display:block;width:calc(100% + 20px);margin-left:-20px;height:calc(100vh - 32px);border:0}'
-		. '@media screen and (max-width:782px){.hudan-frame{width:calc(100% + 10px);margin-left:-10px;height:calc(100vh - 46px)}}</style>';
 	echo '<iframe class="hudan-frame" id="hudan-frame" title="' . esc_attr( hudan_t( '海豚探针' ) ) . '" src="' . esc_url( $src ) . '"></iframe>';
 }
 
 /**
- * iframe 里的页面：assets/backend.html，紧跟在 <head> 后面加一行，告诉它接口在哪、先显示哪一栏、调接口用的令牌。
+ * iframe 里的页面（hudan_wp_page_out 输出）。页面的配置告诉它接口在哪、先显示哪一栏、调接口用的令牌。
  * 查看账号拿到的配置里没有管理接口：页面上就没有"体检与设置"这一栏，也没有加规则、存链接、切换由谁判这些按钮。
  */
 function hudan_admin_panel(): void {
@@ -126,13 +147,6 @@ function hudan_admin_panel(): void {
 		status_header( 403 );
 		header( 'Content-Type: text/plain; charset=utf-8' );
 		echo esc_html( hudan_t( '请先登录网站后台' ) );
-		exit;
-	}
-	$html = file_get_contents( dirname( __DIR__ ) . ( hudan_wp_english() ? '/assets/backend-en.html' : '/assets/backend.html' ) );
-	if ( ! is_string( $html ) || '' === $html ) {
-		status_header( 500 );
-		header( 'Content-Type: text/plain; charset=utf-8' );
-		echo esc_html( hudan_t( '页面暂时打不开' ) );
 		exit;
 	}
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 只用来决定先显示哪一栏
@@ -146,10 +160,7 @@ function hudan_admin_panel(): void {
 		'view'  => $view,
 		'nonce' => wp_create_nonce( 'wp_rest' ),
 	);
-	$tag = '<script>window.HD_BACKEND=' . wp_json_encode( $backend, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG ) . '</script>';
-	$out = preg_replace( '#<head(\s[^>]*)?>#i', '$0' . $tag, $html, 1, $n );
-	header( 'Content-Type: text/html; charset=utf-8' );
-	echo is_string( $out ) && 1 === $n ? $out : $tag . $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 插件自带的静态页面
+	hudan_wp_page_out( $backend, false );
 	exit;
 }
 
@@ -187,19 +198,81 @@ function hudan_share_page(): void {
 		header( $k . ': ' . $v );
 	}
 	header( 'X-Frame-Options: SAMEORIGIN' );
-	$html = file_get_contents( dirname( __DIR__ ) . ( hudan_wp_english() ? '/assets/backend-en.html' : '/assets/backend.html' ) );
-	if ( ! is_string( $html ) || '' === $html ) {
+	status_header( 200 );
+	hudan_wp_page_out( array( 'api' => rest_url( 'hudan/v1/share' ), 'share' => true ), true );
+	exit;
+}
+
+/**
+ * 输出后台页面（菜单页里那个框架里的页面、分享页）：一个完整的网页，样式和脚本用 WordPress 的 wp_print_styles / wp_print_scripts 输出，
+ * 页面要的配置（接口地址、令牌等，$backend）用 wp_add_inline_script 放在脚本前面，脚本里读 window.HD_BACKEND。$share：分享页（不让搜索引擎收、不带来源网址）。
+ *
+ * 页面的原稿是 assets/backend.html（迅睿后台直接用这一个文件）。打包时（tools/build_wp.py、tools/build_wporg.py）用下面的 hudan_wp_split_page
+ * 把它拆成 backend.css、backend.js、backend-body.html 三个文件（英文页是 backend-en.*）：样式、脚本按文件加载，浏览器能缓存，第二次打开不用再下载。
+ * 三个文件不全时（直接用源码目录的开发环境），从 backend.html 里拆出来，样式、脚本用 wp_add_inline_style / wp_add_inline_script 放进页面。
+ */
+function hudan_wp_page_out( array $backend, bool $share ): void {
+	$dir  = dirname( __DIR__ ) . '/assets/';
+	$base = hudan_wp_english() ? 'backend-en' : 'backend';
+	$body = null;
+	if ( is_file( $dir . $base . '.css' ) && is_file( $dir . $base . '.js' ) && is_file( $dir . $base . '-body.html' ) ) {
+		wp_register_style( 'hudan-backend', plugins_url( 'assets/' . $base . '.css', __DIR__ ), array(), HUDAN_VERSION );
+		wp_register_script( 'hudan-backend', plugins_url( 'assets/' . $base . '.js', __DIR__ ), array(), HUDAN_VERSION, true );
+		$body = file_get_contents( $dir . $base . '-body.html' );
+	} elseif ( is_file( $dir . $base . '.html' ) ) {
+		$parts = hudan_wp_split_page( (string) file_get_contents( $dir . $base . '.html' ) );
+		if ( null !== $parts ) {
+			wp_register_style( 'hudan-backend', false, array(), HUDAN_VERSION );
+			wp_add_inline_style( 'hudan-backend', $parts['css'] );
+			wp_register_script( 'hudan-backend', false, array(), HUDAN_VERSION, true );
+			wp_add_inline_script( 'hudan-backend', $parts['js'] );
+			$body = $parts['body'];
+		}
+	}
+	if ( ! is_string( $body ) || '' === $body ) {
 		status_header( 500 );
 		header( 'Content-Type: text/plain; charset=utf-8' );
 		echo esc_html( hudan_t( '页面暂时打不开' ) );
-		exit;
+		return;
 	}
-	$tag = '<script>window.HD_BACKEND=' . wp_json_encode( array( 'api' => rest_url( 'hudan/v1/share' ), 'share' => true ), JSON_UNESCAPED_SLASHES | JSON_HEX_TAG ) . '</script>';
-	$out = preg_replace( '#<head(\s[^>]*)?>#i', '$0' . $tag . '<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">', $html, 1, $n );
-	status_header( 200 );
+	wp_add_inline_script( 'hudan-backend', 'window.HD_BACKEND=' . wp_json_encode( $backend, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG ) . ';', 'before' );
 	header( 'Content-Type: text/html; charset=utf-8' );
-	echo is_string( $out ) && 1 === $n ? $out : $tag . $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 插件自带的静态页面
-	exit;
+	echo '<!doctype html><html lang="' . esc_attr( hudan_wp_english() ? 'en' : 'zh-CN' ) . '"><head><meta charset="utf-8">'
+		. '<meta name="viewport" content="width=device-width, initial-scale=1">'
+		. ( $share ? '<meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">' : '<meta name="robots" content="noindex">' ) . '<title>' . esc_html( hudan_t( '海豚探针' ) ) . '</title>';
+	wp_print_styles( 'hudan-backend' );
+	echo "</head>\n<body>\n" . $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- 插件自带的页面主体（静态文件），里面没有任何外来的内容
+	wp_print_scripts( 'hudan-backend' );
+	echo "</body>\n</html>\n";
+}
+
+/**
+ * 把后台页面的原稿拆成三份：<head> 里各段 <style> 的内容（接在一起）、<body> 里各段 <script> 的内容（按先后接在一起）、
+ * <body> 里去掉脚本以后剩下的主体。原稿的样子不对（没有 head、body，或者主体后面除了脚本还有别的）返回 null。
+ * 打包脚本也用它生成那三个文件（tools/split_page.php），两边拆法一致。
+ */
+function hudan_wp_split_page( string $html ): ?array {
+	$h = stripos( $html, '</head>' );
+	$b = stripos( $html, '<body>' );
+	$e = strripos( $html, '</body>' );
+	if ( false === $h || false === $b || false === $e || $b < $h || $e < $b ) {
+		return null;
+	}
+	$head = substr( $html, 0, $h );
+	$main = substr( $html, $b + 6, $e - $b - 6 );
+	if ( ! preg_match_all( '#<style>(.*?)</style>#s', $head, $css ) || ! preg_match_all( '#<script>(.*?)</script>#s', $main, $js, PREG_OFFSET_CAPTURE ) ) {
+		return null;
+	}
+	$first = $js[0][0][1];
+	$tail  = (string) preg_replace( '#<script>.*?</script>#s', '', substr( $main, $first ) );
+	if ( '' !== trim( $tail ) || false !== stripos( substr( $main, 0, $first ), '<script' ) ) {
+		return null; // 脚本中间、后面还夹着页面内容：拆开会改变先后，不拆
+	}
+	return array(
+		'css'  => implode( "\n", $css[1] ),
+		'js'   => implode( "\n;\n", array_column( $js[1], 0 ) ),
+		'body' => rtrim( substr( $main, 0, $first ) ) . "\n",
+	);
 }
 
 function hudan_rest_reply( array $res ): WP_REST_Response {
@@ -287,6 +360,45 @@ function hudan_wp_site(): array {
 // ---------- 启用后跳到体检 ----------
 
 /** 启用插件时记一笔：下一次打开后台页面时跳到"体检与设置"。 */
+/**
+ * 表没建成（schema.php 的 hudan_install 记下了"几点以后再试"）：每个后台页面顶部给管理员一条提示，写明数据库的出错说明，带一个"重试"按钮。
+ * 不提示的话，插件看着启用了，实际什么都不记。
+ */
+function hudan_install_notice(): void {
+	if ( ! hudan_admin_can() ) {
+		return;
+	}
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 只决定显示哪句话
+	if ( isset( $_GET['hudan_install'] ) && 'ok' === $_GET['hudan_install'] && HUDAN_DB_VERSION === get_option( 'hudan_db_version' ) ) {
+		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( hudan_t( '海豚探针的数据表已经建好，开始记录。' ) ) . '</p></div>';
+		return;
+	}
+	if ( 0 !== strpos( (string) get_option( 'hudan_db_version' ), HUDAN_DB_VERSION . ':retry:' ) ) {
+		return;
+	}
+	$err = (string) get_option( 'hudan_install_error', '' );
+	$url = wp_nonce_url( admin_url( 'admin-post.php?action=hudan_retry_install' ), 'hudan_retry_install' );
+	echo '<div class="notice notice-error"><p><strong>' . esc_html( hudan_t( '海豚探针没能建好数据表，现在不记录访问和询盘。' ) ) . '</strong></p>';
+	if ( '' !== $err ) {
+		echo '<p>' . esc_html( hudan_t( '数据库的回复：' ) ) . ' <code>' . esc_html( $err ) . '</code></p>';
+	}
+	echo '<p>' . esc_html( hudan_t( '常见原因是网站的数据库账号没有建表的权限。请网站管理员或主机商处理后，点下面的按钮再试一次。' ) ) . '</p>';
+	echo '<p><a class="button button-primary" href="' . esc_url( $url ) . '">' . esc_html( hudan_t( '重试' ) ) . '</a></p></div>';
+}
+
+/** "重试"按钮：再建一次表，回到原来的页面。建成了显示一条"已经建好"，没建成上面的提示照旧在。 */
+function hudan_retry_install(): void {
+	if ( ! hudan_admin_can() ) {
+		wp_die( esc_html( hudan_t( '没有权限' ) ), '', array( 'response' => 403 ) );
+	}
+	check_admin_referer( 'hudan_retry_install' );
+	hudan_install();
+	$back = wp_get_referer();
+	$ok   = HUDAN_DB_VERSION === get_option( 'hudan_db_version' );
+	wp_safe_redirect( add_query_arg( 'hudan_install', $ok ? 'ok' : 'failed', $back ? $back : admin_url() ) );
+	exit;
+}
+
 function hudan_admin_on_activate(): void {
 	update_option( 'hudan_go_health', '1', false );
 }

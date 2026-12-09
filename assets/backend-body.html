@@ -1,0 +1,57 @@
+
+<div id="err" role="alert"></div>
+<div class="app" id="app">
+  <header class="side">
+    <div class="brand"><span class="tile"><svg viewBox="0.25 3.25 100 100" aria-hidden="true"><path fill="currentColor" d="M97 60 C92.5 59.6 89.3 57 87.5 52.5 C83 38.5 71.5 30.2 58 27.6 C54 18.5 46.5 12.5 35 10 C39 16 40.5 22 40 28.2 C26.5 33 18 44 15.5 58 C9 61 4.5 67 3.5 75.5 C7.5 71.5 11.5 70 15.5 70.5 C19 71 22 73.5 24 77.5 C25.5 70.5 25 64 22.5 56.26 A42 42 0 0 1 70 51.07 C76 57.8 86.8 64 97 60 Z"/><path fill="none" stroke="currentColor" stroke-width="8.5" stroke-linecap="round" d="M35.88 67.07 A25.25 25.25 0 0 1 64.12 67.07"/><circle fill="currentColor" cx="50" cy="88" r="8.5"/></svg></span><div><h1>海豚探针</h1><small>时间都是北京时间</small></div></div>
+    <nav aria-label="栏目">
+      <span class="grp">流量与转化</span>
+      <button class="nv" id="nav-overview" type="button"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="5" height="6" rx="1"/><rect x="9" y="2" width="5" height="4" rx="1"/><rect x="2" y="10" width="5" height="4" rx="1"/><rect x="9" y="8" width="5" height="6" rx="1"/></svg>概览</button>
+      <button class="nv" id="nav-visits" type="button"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="12.5" r="1.5"/><circle cx="12" cy="3.5" r="1.5"/><path d="M5.5 12.5H11a2.25 2.25 0 0 0 0-4.5H5a2.25 2.25 0 0 1 0-4.5h5.5"/></svg>访客轨迹</button>
+      <button class="nv" id="nav-sources" type="button"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M10.5 5.5L9 9l-3.5 1.5L7 7z"/></svg>来源归因</button>
+      <button class="nv" id="nav-events" type="button"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12L9.5 8.5V13L6.5 11.5V8.5z"/></svg>事件与转化</button>
+      <span class="grp">商机与运维</span>
+      <button class="nv" id="nav-leads" type="button"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v7.5H6L2.5 13.5z"/></svg>询盘</button>
+    </nav>
+    <div class="side-foot">
+      <button class="sb" id="open-search" type="button"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>搜索<kbd id="search-key">⌘K</kbd></button>
+      <button class="sb" id="report-on" type="button"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="8" rx="1"/><path d="M5.5 13.5h5M8 11v2.5"/></svg>汇报模式</button>
+    </div>
+  </header>
+  <div class="main">
+    <div class="top">
+      <span id="site-name"></span>
+      <span id="st-online" title="最近 5 分钟有动作的访客"></span>
+      <div id="filters">
+        <div id="f-time">
+          <span id="f-time-label">时间</span>
+          <button type="button" id="f-range" aria-haspopup="dialog" aria-expanded="false" aria-labelledby="f-time-label f-range-text"><svg class="dp-i" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg><span id="f-range-text"></span><svg class="dp-i dp-chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+          <div id="f-pop" role="dialog" aria-label="选时间范围" data-state="closed" hidden>
+            <div id="f-presets" role="radiogroup" aria-label="快捷选择"></div>
+            <div id="f-cal">
+              <div class="dp-inputs"><label>从<input id="f-from" type="text" inputmode="numeric" autocomplete="off" aria-describedby="f-err"></label><span class="dp-dash" aria-hidden="true">–</span><label>到<input id="f-to" type="text" inputmode="numeric" autocomplete="off" aria-describedby="f-err"></label></div>
+              <div id="f-err" role="alert" hidden><svg class="dp-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5l6 10.5H2L8 2.5zM8 6.5v3M8 11.3v.2"/></svg><span id="f-err-text"></span></div>
+              <div class="dp-head"><button type="button" class="dp-btn dp-quiet dp-sq" id="f-prev" aria-label="上一个月"><svg class="dp-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 4L6 8l4 4"/></svg></button><span id="f-hint"></span><button type="button" class="dp-btn dp-quiet dp-sq" id="f-next" aria-label="下一个月"><svg class="dp-i" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4"/></svg></button></div>
+              <div id="f-months"></div>
+              <div class="dp-foot"><span id="f-sum"></span><span class="dp-actions"><button type="button" class="dp-btn dp-quiet" id="f-cancel">取消</button><button type="button" class="dp-btn dp-primary" id="f-apply">应用</button></span></div>
+            </div>
+          </div>
+        </div>
+        <label for="f-who">访客 <select id="f-who" aria-label="访客"></select></label>
+      </div>
+      <div class="top-right">
+        <button class="btn" id="report-off" type="button" hidden>退出汇报</button>
+        <button class="btn btn-quiet" id="open-keys" type="button" aria-label="键盘快捷键" title="键盘快捷键"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8" rx="1.5"/><path d="M4 6.5h.01M6.7 6.5h.01M9.3 6.5h.01M12 6.5h.01M5 9.5h6"/></svg></button>
+        <button class="btn btn-quiet" id="theme" type="button" aria-label="切换浅色、深色"><svg class="icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 0 0 11z" fill="currentColor"/></svg><span id="theme-text">深色</span></button>
+      </div>
+    </div>
+    <div class="wrap">
+      <div id="ph"><h2 id="page-title"></h2><span id="updated"></span></div>
+      <div id="chips"></div>
+      <main id="view"></main>
+      <footer id="health"></footer>
+    </div>
+  </div>
+</div>
+<dialog id="search" aria-label="搜索"><input id="search-in" type="text" role="combobox" aria-expanded="true" aria-controls="search-list" aria-label="搜索页面、操作、数据" autocomplete="off" spellcheck="false" placeholder="搜页面、操作，或者国家、渠道、网页路径"><div id="search-list" role="listbox" aria-label="搜索结果"></div></dialog>
+<dialog id="keys" aria-labelledby="keys-title"><h2 id="keys-title">键盘快捷键</h2><dl id="keys-list"></dl><label><input id="keys-on" type="checkbox">打开单键快捷键（数字、D、J、K、Y、N）。用读屏软件或语音输入时建议关掉</label><button class="btn" id="keys-close" type="button">关闭</button></dialog>
+<div id="tip" role="status"></div>

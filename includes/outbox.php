@@ -15,9 +15,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 function hudan_outbox_put( array $event, string $lane ): bool {
 	global $wpdb;
 	$now = time();
-	$n   = $wpdb->query(
+	$n   = $wpdb->query( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 插件自己的表，写入不缓存
 		$wpdb->prepare(
-			'INSERT IGNORE INTO ' . hudan_table( 'hd_outbox' ) . ' (event_id, lane, payload, status, attempts, next_attempt_at, created_at) VALUES (%s, %s, %s, %s, 0, %d, %d)', // phpcs:ignore
+			'INSERT IGNORE INTO %i (event_id, lane, payload, status, attempts, next_attempt_at, created_at) VALUES (%s, %s, %s, %s, 0, %d, %d)',
+			hudan_table( 'hd_outbox' ),
 			$event['event_id'],
 			$lane,
 			hudan_json( $event ),
@@ -38,14 +39,16 @@ function hudan_outbox_put( array $event, string $lane ): bool {
 
 function hudan_outbox_stats(): array {
 	global $wpdb;
-	$t    = hudan_table( 'hd_outbox' );
-	$rows = $wpdb->get_results( "SELECT lane, status, COUNT(*) n, MIN(created_at) oldest FROM {$t} GROUP BY lane, status", ARRAY_A ); // phpcs:ignore
+	// phpcs:disable WordPress.DB.DirectDatabaseQuery -- 插件自己的表；体检要的是此刻的数，不缓存
+	$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT lane, status, COUNT(*) n, MIN(created_at) oldest FROM %i GROUP BY lane, status', hudan_table( 'hd_outbox' ) ), ARRAY_A );
 	$l    = hudan_table( 'hd_lead_submission' );
-	return array(
+	$out  = array(
 		'outbox' => $rows ?: array(),
-		'leads'  => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$l}" ), // phpcs:ignore
-		'leads_unqueued' => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$l} WHERE queued_at IS NULL" ), // phpcs:ignore
+		'leads'  => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $l ) ),
+		'leads_unqueued' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE queued_at IS NULL', $l ) ),
 	);
+	// phpcs:enable WordPress.DB.DirectDatabaseQuery
+	return $out;
 }
 
 /** 定时任务入口。hold 模式不外发，只记一次最近检查时间。 */
